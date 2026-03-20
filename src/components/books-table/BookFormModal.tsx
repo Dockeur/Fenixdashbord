@@ -1,0 +1,313 @@
+import React, { ChangeEvent, useEffect, useState } from "react";
+import { createBook } from "./bookService";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import { User } from "../navbar/AppNavbar";
+import { MultiSelect } from "primereact/multiselect";
+
+interface Author {
+  id: number;
+  name: string;
+  gender: string;
+  country: string;
+  imageauthor: File | null;
+  description: string;
+  date_nais: string;
+  email: string;
+}
+
+interface BookFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  authors: Author[];
+}
+
+const BookFormModal: React.FC<BookFormModalProps> = ({
+  isOpen,
+  onClose,
+  authors,
+}) => {
+  const [title, setTitle] = useState<string>("");
+  const [isbn, setIsbn] = useState<string>(""); // ✅ Nouveau champ ISBN
+  const [description, setDescription] = useState<string>("");
+  const [category, setCategory] = useState<string>("");
+  const [language, setLanguage] = useState<string>("");
+  const [statut, setStatut] = useState<string>("");
+  const [niveau, setNiveau] = useState<string>("");
+  const [pubDate, setPubDate] = useState<string>("");
+  const [price_p, setPrice_p] = useState<number | string>("");
+  const [price_n, setPrice_n] = useState<number | string>("");
+  const [authorId, setAuthorId] = useState<number[]>([]);
+  const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [parsedUser, setParsedUser] = useState<User | null>();
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const user = localStorage.getItem("user");
+    if (user) setParsedUser(JSON.parse(user));
+  }, []);
+
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      setImage(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append("title", title);
+    formData.append("isbn", isbn); // ✅ Ajout de l'ISBN
+    formData.append("description", description);
+    formData.append("category", category);
+    formData.append("language", language);
+    if (image) formData.append("image", image);
+    formData.append("status", statut);
+    formData.append("niveau", niveau);
+    formData.append("pub_date", pubDate);
+    formData.append("price_p", String(price_p));
+    formData.append("price_n", String(price_n));
+    formData.append("user_id", String(parsedUser ? parsedUser.id : null));
+    formData.append("author_id", String(authorId));
+
+    try {
+      await createBook(formData);
+      toast.success("📚 Livre ajouté avec succès !");
+      setLoading(false);
+      setTimeout(() => {
+        onClose();
+        window.location.reload();
+      }, 2000);
+    } catch (error) {
+      toast.error("Une erreur s'est produite. Veuillez réessayer.");
+      setLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60 z-[999] py-10 overflow-y-auto">
+      <ToastContainer />
+      <div className="bg-white w-[70%] max-h-[95%] rounded-2xl shadow-2xl p-6 overflow-y-auto border-t-4 border-orange-500">
+        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+          Ajouter un livre
+        </h2>
+
+        <form onSubmit={handleSubmit} className="flex flex-col md:flex-row gap-6">
+          {/* Image à gauche */}
+          <div className="flex flex-col items-center md:w-1/3">
+            <label
+              htmlFor="image"
+              className="w-40 h-56 bg-gray-100 shadow-md rounded-md flex items-center justify-center cursor-pointer overflow-hidden border border-gray-300 hover:opacity-80 transition-all"
+            >
+              {imagePreview ? (
+                <img
+                  src={imagePreview}
+                  alt="Preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-gray-500 text-sm text-center">
+                  + Couverture
+                </span>
+              )}
+            </label>
+            <input
+              type="file"
+              id="image"
+              name="image"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="hidden"
+            />
+            <p className="text-xs text-gray-500 mt-2 text-center">
+              Format recommandé : 400x600 px
+            </p>
+          </div>
+
+          {/* Inputs à droite */}
+          <div className="md:w-2/3 flex flex-col gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Titre *</label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                placeholder="Entrez le titre du livre"
+              />
+            </div>
+
+            {/* ✅ Nouveau champ ISBN */}
+            <div>
+              <label className="block text-sm font-medium mb-1">ISBN</label>
+              <input
+                type="text"
+                value={isbn}
+                onChange={(e) => setIsbn(e.target.value)}
+                className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                placeholder="Ex: 978-3-16-148410-0"
+                maxLength={17}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Format ISBN-10 ou ISBN-13
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1">Description *</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+                required
+                className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none resize-y max-h-40 overflow-y-auto"
+                placeholder="Décrivez brièvement le livre"
+              />
+            </div>
+
+            {/* Catégorie & Langue */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Catégorie</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                >
+                  <option value="">Sélectionner</option>
+                  <option value="Développement personnel">Développement personnel</option>
+                  <option value="Histoire et culture">Histoire et culture</option>
+                  <option value="Science et technologie">Science et technologie</option>
+                  <option value="Arts et loisirs">Arts et loisirs</option>
+                  <option value="Éducation et pédagogie">Éducation et pédagogie</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Langue</label>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                >
+                  <option value="">Sélectionner</option>
+                  <option value="Français">Français</option>
+                  <option value="Anglais">Anglais</option>
+                  <option value="Espagnol">Espagnol</option>
+                  <option value="Allemand">Allemand</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Statut & Niveau */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Statut</label>
+                <select
+                  value={statut}
+                  onChange={(e) => setStatut(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                >
+                  <option value="">Sélectionner</option>
+                  <option value="Nouveauté">Nouveauté</option>
+                  <option value="À paraître">À paraître</option>
+                  <option value="Meilleure vente">Meilleure vente</option>
+                  <option value="En promotion">En promotion</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Niveau</label>
+                <select
+                  value={niveau}
+                  onChange={(e) => setNiveau(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                >
+                  <option value="">Sélectionner</option>
+                  <option value="Étudiant">Étudiant</option>
+                  <option value="Professionnel">Professionnel</option>
+                  <option value="Chercheur">Chercheur</option>
+                  <option value="Lecteur passionné">Lecteur passionné</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Publication et Auteur(s) */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Date de publication</label>
+                <input
+                  type="date"
+                  value={pubDate}
+                  onChange={(e) => setPubDate(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Auteur(s)</label>
+                <MultiSelect
+                  value={authors.filter((a) => authorId.includes(a.id))}
+                  onChange={(e) => setAuthorId(e.value.map((a: any) => a.id))}
+                  options={authors}
+                  optionLabel="name"
+                  placeholder="Sélectionne l'auteur"
+                  maxSelectedLabels={3}
+                  className="border border-gray-300 rounded w-full p-2"
+                />
+              </div>
+            </div>
+
+            {/* Prix */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Prix numérique (€)</label>
+                <input
+                  type="number"
+                  value={price_n}
+                  onChange={(e) => setPrice_n(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Prix physique (€)</label>
+                <input
+                  type="number"
+                  value={price_p}
+                  onChange={(e) => setPrice_p(e.target.value)}
+                  className="border border-gray-300 rounded w-full p-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Boutons */}
+            <div className="flex justify-end pt-4 border-t mt-6 gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="orangebackcolor text-white px-5 py-2 rounded-lg hover:opacity-90 transition-all"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className="graybackcolor text-white px-5 py-2 rounded-lg hover:opacity-90 transition-all"
+              >
+                {loading ? "Chargement..." : "Soumettre"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default BookFormModal;
