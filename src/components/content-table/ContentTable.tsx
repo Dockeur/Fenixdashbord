@@ -200,7 +200,12 @@ const ContentTable: React.FC = () => {
           {loading && <LoadingModal />}
           {!loading && news && (
             <tbody>
-              {currentBooks.map((book) => (
+              {currentBooks.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center py-8 text-gray-500">Aucune donnée trouvée.</td>
+                </tr>
+              ) : (
+              currentBooks.map((book) => (
                 <tr key={book.id}>
                   <td>
                     <div className='w-10 h-10'>
@@ -226,7 +231,8 @@ const ContentTable: React.FC = () => {
                     ><FaEye /></button>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           )}
         </table>

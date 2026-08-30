@@ -17,13 +17,8 @@ import AuthorManager from './pages/authorManager/AuthorManager';
 import PrivateRoute from './PrivateRoute';
 import { ToastContainer } from 'react-toastify';
 
-
 function App() {
-
-
-
   return (
-
     <>
       <ToastContainer
         position="top-right"
@@ -41,23 +36,26 @@ function App() {
         <Routes>
           <Route path="/" element={<Login />} />
 
+          {/* Routes accessibles à tous les utilisateurs authentifiés */}
           <Route element={<PrivateRoute />}>
-          {/* <Route path="board" element={<DashboardManager />} /> */}
-              <Route path="board" element={<DashboardManager />} />
-              <Route path="authors" element={<AuthorManager />} />
-              <Route path="books" element={<BookManager />} />
-              <Route path="orders" element={<OrderManager />} />
-              <Route path="agendas" element={<AgendaManager />} />
-              <Route path="readers" element={<ReaderManager />} />
-              <Route path="content" element={<ContentManager />} />
-              <Route path="analytics" element={<Analytics />} />
-              <Route path="settings" element={<Settings />} />
-            </Route>
+            <Route path="board" element={<DashboardManager />} />
+            <Route path="books" element={<BookManager />} />
+            <Route path="orders" element={<OrderManager />} />
+            <Route path="authors" element={<AuthorManager />} />
+          </Route>
 
-      </Routes>
-    </Router >
-        </>
-    );
+          {/* Routes réservées aux administrateurs */}
+          <Route element={<PrivateRoute requiredRole="admin" />}>
+            <Route path="content" element={<ContentManager />} />
+            <Route path="agendas" element={<AgendaManager />} />
+            <Route path="readers" element={<ReaderManager />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+        </Routes>
+      </Router>
+    </>
+  );
 }
 
 export default App

@@ -206,7 +206,12 @@ const AgendaTable: React.FC = () => {
           {loading && <LoadingModal />}
           {!loading && news && (
             <tbody>
-              {currentBooks.map((book) => (
+              {currentBooks.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center py-8 text-gray-500">Aucune donnée trouvée.</td>
+                </tr>
+              ) : (
+              currentBooks.map((book) => (
                 <tr key={book.id}>
                   <td>
                     <div className='w-10 h-10'>
@@ -230,7 +235,8 @@ const AgendaTable: React.FC = () => {
                     <button onClick={() => handleOpenDetailModal(book)} className="text-white py-2 px-3 rounded-md bg-black"><FaEye /></button>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           )
 

@@ -8,7 +8,6 @@ import CartIcon from '../../assets/icons_png/cart.png';
 import AgendaIcon from '../../assets/icons_png/calendar.png';
 import ReaderIcon from '../../assets/icons_png/person.png';
 import ContentIcon from '../../assets/icons_png/content.png';
-// import ReportIcon from '../../assets/icons_png/report.png';
 import SettingsIcon from '../../assets/icons_png/settings.png';
 import { MdLogout } from "react-icons/md";
 import { useState } from 'react';
@@ -17,199 +16,123 @@ import { logoutUser } from '../../features/auth/authSlice';
 import { toast } from 'react-toastify';
 import { RootState } from '../../app/store';
 
+const adminLinks = [
+    { id: 4, label: "Actualités", icon: ContentIcon, href: "/content" },
+    { id: 5, label: "Événements", icon: AgendaIcon, href: "/agendas" },
+    { id: 7, label: "Lecteurs", icon: ReaderIcon, href: "/readers" },
+    { id: 8, label: "Paramètres", icon: SettingsIcon, href: "/settings" },
+];
 
-
-const linkItems = [
-    {
-        id: 1,
-        label: "Tableau de bord",
-        icon: DashboardIcon,
-        currentRoute: false,
-        href: "/board"
-    },
-    {
-        id: 2,
-        label: "Gestion des auteurs",
-        icon: AuthorIcon ,
-        currentRoute: false,
-        href: "/authors"
-    },
-    {
-        id: 3,
-        label: "Gestion des livres",
-        icon: BookIcon,
-        currentRoute: false,
-        href: "/books"
-    },
- 
- 
-    {
-        id: 4,
-        label: "Gestion des actualites",
-        icon: ContentIcon,
-        currentRoute: false,
-        href: "/content"
-    },
-
-    {
-        id: 5,
-        label: "Gestion des evennements",
-        icon: AgendaIcon,
-        currentRoute: false,
-        href: "/agendas"
-    },
-
-    {
-        id: 6,
-        label: "Gestion des commandes/ventes",
-        icon: CartIcon,
-        currentRoute: false,
-        href: "/orders"
-    },
- 
-    {
-        id: 7,
-        label: "Gestion des lecteurs",
-        icon: ReaderIcon,
-        currentRoute: false,
-        href: "/readers"
-    },
-    // {
-    //     id: 8,
-    //     label: "Reports et analytiques",
-    //     icon: ReportIcon,
-    //     currentRoute: false,
-    //     href: "analytics"
-    // },
-    {
-        id: 8,
-        label: "Parametres",
-        icon: SettingsIcon,
-        currentRoute: false,
-        href: "/settings"
-    },
-    
-]
-
-
+const allUserLinks = [
+    { id: 1, label: "Tableau de bord", icon: DashboardIcon, href: "/board" },
+    { id: 2, label: "Auteurs", icon: AuthorIcon, href: "/authors" },
+    { id: 3, label: "Livres", icon: BookIcon, href: "/books" },
+    { id: 6, label: "Commandes", icon: CartIcon, href: "/orders" },
+];
 
 interface ConfirmationModalProps {
     onConfirm: () => void;
     onCancel: () => void;
-    load:boolean;
+    load: boolean;
 }
 
 const ConfirmationModal: React.FC<ConfirmationModalProps> = ({ onConfirm, onCancel, load }) => {
     return (
-        <div style={modalOverlayStyle}>
-            <div style={modalStyle} className='flex flex-col gap-10'>
-                <h2>Voulez-vous vraiment vous déconnecter ?</h2>
-                <div className='flex gap-5 justify-center'>
-                    <button className='px-3 py-2 rounded-md graybackcolor text-white' onClick={onConfirm}>{load? "Deconnexion encours ...":"Oui"}</button>
-                    <button className='px-3 py-2 rounded-md yellowbackcolor text-white' onClick={onCancel}>Non</button>
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-2xl">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl">
+                    ?
+                </div>
+                <h3 className="text-lg font-bold text-gray-900">Déconnexion</h3>
+                <p className="mt-2 text-sm text-gray-500">Voulez-vous vraiment vous déconnecter ?</p>
+                <div className="mt-6 flex gap-3">
+                    <button
+                        className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                        onClick={onCancel}
+                    >
+                        Annuler
+                    </button>
+                    <button
+                        className="flex-1 rounded-xl bg-[#FF7300] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#e66800]"
+                        onClick={onConfirm}
+                        disabled={load}
+                    >
+                        {load ? "Déconnexion..." : "Oui, déconnexion"}
+                    </button>
                 </div>
             </div>
         </div>
     );
 };
 
-// Styles pour le modal
-const modalOverlayStyle: React.CSSProperties = {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-};
-
-const modalStyle: React.CSSProperties = {
-    backgroundColor: 'white',
-    padding: '20px',
-    borderRadius: '8px',
-    textAlign: 'center',
-};
-
-
-
 function AppSidebar() {
-    const {pathname} = useLocation();
+    const { pathname } = useLocation();
     const [showModal, setShowModal] = useState(false);
-   
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const { loading, user } = useSelector((state: RootState) => state.auth);
+    const isAdmin = user?.role === 'admin';
 
+    const linkItems = [...allUserLinks, ...(isAdmin ? adminLinks : [])];
 
+    const handleLogout = async () => {
+        try {
+            const resultAction = await dispatch(logoutUser() as any);
+            if (logoutUser.fulfilled.match(resultAction)) {
+                toast.success('Déconnexion réussie !');
+                navigate('/');
+            } else {
+                navigate('/');
+            }
+        } catch (error) {
+            navigate('/');
+        }
+    };
 
+    return (
+        <nav className='sidebar-container'>
+            <div className="logo">
+                <img src={AppLogo} alt="logo Fenix" />
+            </div>
 
+            {user && (
+                <div className="mx-4 mb-4 rounded-xl bg-[#357E96]/10 p-3">
+                    <p className="text-xs font-bold text-[#357E96] truncate">{user.name}</p>
+                    <p className="text-[10px] text-gray-500 truncate">{user.email}</p>
+                    <span className="mt-1 inline-block rounded-full bg-[#357E96] px-2 py-0.5 text-[9px] font-bold uppercase text-white">
+                        {isAdmin ? 'Admin' : 'Utilisateur'}
+                    </span>
+                </div>
+            )}
 
-const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { loading } = useSelector((state: RootState) => state.auth); // Accéder à l'état de chargement
-
-
-  const handleLogout = async () => {
-   
-    try {
-      // Dispatcher le thunk de déconnexion
-      const resultAction = await dispatch(logoutUser() as any); // Utiliser 'as any' si le typage exact est complexe
-
-      // Vérifier si la déconnexion a réussi
-      if (logoutUser.fulfilled.match(resultAction)) {
-        toast.success('Déconnexion réussie !');
-
-        
-        
-        navigate('/'); // Rediriger vers la page de connexion après déconnexion
-      } else if (logoutUser.rejected.match(resultAction)) {
-        // Gérer les erreurs de déconnexion (par exemple, si l'appel API a échoué)
-        const errorMessage = (resultAction.payload as string) || 'Erreur lors de la déconnexion';
-        toast.error(errorMessage);
-        // Même en cas d'erreur API, nous redirigeons généralement car le local storage est nettoyé
-        navigate('/');
-      }
-    } catch (error) {
-      console.error('Erreur inattendue lors de la déconnexion:', error);
-      toast.error('Erreur système lors de la déconnexion.');
-      navigate('/'); // Rediriger même en cas d'erreur inattendue
-    }
-
-  };
-
-  
-  return (
-    <nav className='sidebar-container'>
-        <div className="logo">
-            <img src={AppLogo} alt="logo finex" />
-        </div>
-        <ul className="sidebar-items">
-            {
-                linkItems.map((link) => (
+            <ul className="sidebar-items">
+                {linkItems.map((link) => (
                     <li className="sidebar-item" key={link.id}>
-                        <Link to={link.href} className={`sidebar-item-link ${pathname.startsWith(link.href) || (link.href === 'board' && pathname === '/') ? 'active' : ''}`}>
-                        <img src={link.icon} alt="" />
-                        <span>{link.label}</span>
+                        <Link
+                            to={link.href}
+                            className={`sidebar-item-link ${pathname.startsWith(link.href) || (link.href === '/board' && pathname === '/') ? 'active' : ''}`}
+                        >
+                            <img src={link.icon} alt="" />
+                            <span>{link.label}</span>
                         </Link>
                     </li>
-                ))
-            }
-           
-          
-        </ul>
-        <button className="sidebar-logout-button orangebackcolor" onClick={() => setShowModal(true)} >
-        <MdLogout />
-            Deconnexion
-        </button>
-        {showModal && (
+                ))}
+            </ul>
+
+            <button className="sidebar-logout-button orangebackcolor" onClick={() => setShowModal(true)}>
+                <MdLogout />
+                Déconnexion
+            </button>
+
+            {showModal && (
                 <ConfirmationModal
                     onConfirm={handleLogout}
                     load={loading}
-                    onCancel={() => setShowModal(false)} // Ferme le modal sans déconnexion
+                    onCancel={() => setShowModal(false)}
                 />
             )}
-    </nav>
-  )
+        </nav>
+    );
 }
 
-export default AppSidebar
+export default AppSidebar;

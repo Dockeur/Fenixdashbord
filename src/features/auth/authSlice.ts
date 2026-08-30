@@ -1,8 +1,7 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios, { AxiosError } from 'axios';
 import { API_URL } from '../../components/Url';
 
-// ----- Types -----
 interface Credentials {
   email: string;
   password: string;
@@ -12,7 +11,8 @@ interface User {
   id: number;
   name: string;
   gender: string;
-  role: string;
+  role: 'admin' | 'user';
+  is_authorized_author: boolean;
   email: string;
   email_verified_at: string | null;
   deleted_at: string | null;
@@ -21,8 +21,16 @@ interface User {
 }
 
 interface LoginResponse {
-  token: string;
-  user: User;
+  success: boolean;
+  data: {
+    token: string;
+    user: User;
+  };
+}
+
+interface CurrentUserResponse {
+  success: boolean;
+  data: User;
 }
 
 interface AuthState {
@@ -32,9 +40,8 @@ interface AuthState {
   error: string | null;
 }
 
-// ----- Async Thunks -----
 export const loginUser = createAsyncThunk<
-  LoginResponse,
+  { token: string; user: User },
   Credentials,
   { rejectValue: string }
 >(
@@ -42,13 +49,14 @@ export const loginUser = createAsyncThunk<
   async (credentials, thunkAPI) => {
     try {
       const response = await axios.post<LoginResponse>(`${API_URL}/login`, credentials);
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      return response.data;
+      const { token, user } = response.data.data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(user));
+      return { token, user };
     } catch (err) {
-      const error = err as AxiosError;
+      const error = err as AxiosError<{ message?: string }>;
       return thunkAPI.rejectWithValue(
-        (error.response?.data as { message?: string })?.message || 'Erreur inconnue lors de la connexion'
+        error.response?.data?.message || 'Identifiants incorrects'
       );
     }
   }
@@ -60,39 +68,35 @@ export const fetchCurrentUser = createAsyncThunk<User, void, { rejectValue: stri
     try {
       const token = localStorage.getItem('token');
       if (!token) return rejectWithValue('Aucun jeton trouvé');
-      const response = await axios.get<User>(`${API_URL}/user_presence`, {
+      const response = await axios.post<CurrentUserResponse>(`${API_URL}/authUser`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      return response.data;
-    } catch (err) {
-      const error = err as AxiosError;
-      return rejectWithValue(
-        (error.response?.data as { message?: string })?.message || 'Erreur lors de la récupération de l\'utilisateur'
-      );
+      return response.data.data;
+    } catch {
+      return rejectWithValue('Session expirée');
     }
   }
 );
 
 export const logoutUser = createAsyncThunk<void, void, { rejectValue: string }>(
   'auth/logoutUser',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue: _rejectWithValue }) => {
     try {
       const token = localStorage.getItem('token');
       if (token) {
-        await axios.post(`${API_URL}/logout`, {}, { headers: { Authorization: `Bearer ${token}` } });
+        await axios.post(`${API_URL}/logout`, {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
       }
+    } catch {
+      // ignore
+    } finally {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-    } catch (err) {
-      const error = err as AxiosError;
-      return rejectWithValue(
-        (error.response?.data as { message?: string })?.message || 'Erreur lors de la déconnexion'
-      );
     }
   }
 );
 
-// ----- Initial State -----
 const initialState: AuthState = {
   user: JSON.parse(localStorage.getItem('user') || 'null') as User | null,
   token: localStorage.getItem('token') || null,
@@ -100,7 +104,6 @@ const initialState: AuthState = {
   error: null,
 };
 
-// ----- Slice -----
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -111,48 +114,56 @@ const authSlice = createSlice({
       state.loading = false;
       state.error = null;
     },
+    clearError: (state) => {
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder
-      // loginUser
-      .addCase(loginUser.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(loginUser.fulfilled, (state, action: PayloadAction<LoginResponse>) => {
+      .addCase(loginUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
         state.token = action.payload.token;
         state.user = action.payload.user;
       })
-      .addCase(loginUser.rejected, (state, action: PayloadAction<string | undefined>) => {
+      .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload || 'Erreur de connexion';
       })
-
-      // fetchCurrentUser
-      .addCase(fetchCurrentUser.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(fetchCurrentUser.fulfilled, (state, action: PayloadAction<User>) => {
-        state.loading = false;
-        state.user = action.payload;
+      .addCase(fetchCurrentUser.pending, (state) => {
+        state.loading = true;
         state.error = null;
       })
-      .addCase(fetchCurrentUser.rejected, (state, action: PayloadAction<string | undefined>) => {
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload;
+      })
+      .addCase(fetchCurrentUser.rejected, (state) => {
         state.loading = false;
         state.user = null;
         state.token = null;
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        state.error = action.payload || 'Session expirée';
       })
-
-      // logoutUser
-      .addCase(logoutUser.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(logoutUser.fulfilled, (state) => { authSlice.caseReducers.clearAuth(state); })
-      .addCase(logoutUser.rejected, (state, action: PayloadAction<string | undefined>) => {
+      .addCase(logoutUser.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
+        state.token = null;
         state.loading = false;
-        state.error = action.payload || 'Erreur lors de la déconnexion';
-        authSlice.caseReducers.clearAuth(state);
+        state.error = null;
+      })
+      .addCase(logoutUser.rejected, (state) => {
+        state.user = null;
+        state.token = null;
+        state.loading = false;
       });
   },
 });
 
-// ----- Exports -----
-export const { clearAuth } = authSlice.actions;
+export const { clearAuth, clearError } = authSlice.actions;
 export default authSlice.reducer;

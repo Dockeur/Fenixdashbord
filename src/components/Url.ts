@@ -1,4 +1,5 @@
-// export const API_URL = 'http://127.0.0.1:8000/api';
-// export const API_URLE = 'http://127.0.0.1:8000';
-export const API_URL = 'https://backend.fenix-book.com/api';
-export const API_URLE = 'https://backend.fenix-book.com/';
+const envApiUrl = import.meta.env.VITE_API_URL || 'https://backend.fenix-book.com/api';
+const envApiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://backend.fenix-book.com';
+
+export const API_URL = envApiUrl;
+export const API_URLE = envApiBaseUrl;

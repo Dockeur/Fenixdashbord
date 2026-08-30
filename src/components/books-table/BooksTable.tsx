@@ -171,7 +171,12 @@ const BooksTable: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {currentBooks.map(book => (
+              {currentBooks.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center py-8 text-gray-500">Aucune donnée trouvée.</td>
+                </tr>
+              ) : (
+                currentBooks.map(book => (
                 <tr key={book.id} className="hover:bg-gray-100">
                   <td className="flex items-center gap-2 py-2">
                     <img
@@ -209,7 +214,8 @@ const BooksTable: React.FC = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         )}

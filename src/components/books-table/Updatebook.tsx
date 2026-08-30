@@ -262,7 +262,7 @@ const Updatebook: React.FC<BookFormModalProps> = ({ isOpen, onClose, authors, bo
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium mb-1">Prix numérique (€)</label>
+                <label className="block text-sm font-medium mb-1">Prix numérique </label>
                 <input
                   type="number"
                   value={price_n}
@@ -272,7 +272,7 @@ const Updatebook: React.FC<BookFormModalProps> = ({ isOpen, onClose, authors, bo
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">Prix physique (€)</label>
+                <label className="block text-sm font-medium mb-1">Prix physique  </label>
                 <input
                   type="number"
                   value={price_p}

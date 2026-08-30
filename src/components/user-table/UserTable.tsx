@@ -108,6 +108,10 @@ const UserTable: React.FC = () => {
                     <LoadingModal />
                   </td>
                 </tr>
+              ) : user.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="text-center py-8 text-gray-500">Aucune donnée trouvée.</td>
+                </tr>
               ) : (
                 user.map((item) => (
                   <tr key={item.id} className="border-t">

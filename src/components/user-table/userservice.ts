@@ -1,7 +1,5 @@
-// userService.ts
 import axios, { AxiosError } from 'axios';
 import { API_URL } from '../Url';
-
 
 export interface User {
     id: string;
@@ -10,81 +8,73 @@ export interface User {
     password: string;
     gender: string;
     role: string;
-  }
+    is_authorized_author?: boolean;
+}
 
-  const getToken = () => {
-    return localStorage.getItem('token'); // Assurez-vous que le token est bien stocké dans localStorage
+const getToken = () => {
+    return localStorage.getItem('token');
 };
-const token = getToken();
 
-
-// Créer un nouvel utilisateur
 export const createUser = async (userData: User): Promise<User> => {
+    const token = getToken();
     try {
-        const response = await axios.post<User>(`${API_URL}/register`, userData, {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },});
-        return response.data;
+        const response = await axios.post(`${API_URL}/register`, userData, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        return response.data.data ?? response.data;
     } catch (error) {
-        const axiosError = error as AxiosError; // Assertion de type
-        throw axiosError.response?.data || 'Erreur lors de la création de l\'utilisateur';
+        const axiosError = error as AxiosError;
+        throw axiosError.response?.data || 'Erreur lors de la création';
     }
 };
 
-
-
-// Lire tous les utilisateurs
 export const getUsers = async (): Promise<User[]> => {
+    const token = getToken();
     try {
-        const response = await axios.get<User[]>(`${API_URL}/allusers`, {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },});
-        return response.data;
+        const response = await axios.get(`${API_URL}/allusers`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        return response.data.data ?? response.data;
     } catch (error) {
-        const axiosError = error as AxiosError; // Assertion de type
-        throw axiosError.response?.data || 'Erreur lors de la recuperation des utilisateurs';
+        const axiosError = error as AxiosError;
+        throw axiosError.response?.data || 'Erreur lors de la récupération';
     }
 };
 
-// Lire un utilisateur par ID
 export const getUserById = async (userId: string): Promise<User> => {
+    const token = getToken();
     try {
-        const response = await axios.get<User>(`${API_URL}/${userId}`, {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },});
-        return response.data;
+        const response = await axios.get(`${API_URL}/allusers/${userId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        return response.data.data ?? response.data;
     } catch (error) {
-        const axiosError = error as AxiosError; // Assertion de type
-        throw axiosError.response?.data || 'Erreur lors de la recuperation de l\'utilisateur';
+        const axiosError = error as AxiosError;
+        throw axiosError.response?.data || 'Erreur lors de la récupération';
     }
 };
 
-// Mettre à jour un utilisateur
-export const updateUser = async (userId: string, userData: User): Promise<User> => {
+export const updateUser = async (userId: string, userData: Partial<User>): Promise<User> => {
+    const token = getToken();
     try {
-        const response = await axios.put<User>(`${API_URL}/updateuser/${userId}`, userData, {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },});
-        return response.data;
+        const response = await axios.put(`${API_URL}/updateuser/${userId}`, userData, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        return response.data.data ?? response.data;
     } catch (error) {
-        const axiosError = error as AxiosError; // Assertion de type
-        throw axiosError.response?.data || 'Erreur lors de la modification de l\'utilisateur';
+        const axiosError = error as AxiosError;
+        throw axiosError.response?.data || 'Erreur lors de la mise à jour';
     }
 };
 
-// Supprimer un utilisateur
 export const deleteUser = async (userId: string): Promise<void> => {
+    const token = getToken();
     try {
         await axios.delete(`${API_URL}/deleteuser/${userId}`, {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },});
+            headers: { Authorization: `Bearer ${token}` },
+        });
     } catch (error) {
-        const axiosError = error as AxiosError; // Assertion de type
-        throw axiosError.response?.data || 'Erreur lors de la Suppression de l\'utilisateur';
+        const axiosError = error as AxiosError;
+        throw axiosError.response?.data || 'Erreur lors de la suppression';
     }
 };

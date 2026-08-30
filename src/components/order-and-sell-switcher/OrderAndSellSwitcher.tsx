@@ -238,7 +238,12 @@ const OrderAndSellSwitcher: React.FC = () => {
             {loading && <LoadingModal />}
             {!loading && ordersData && (
               <tbody>
-                {currentAuthors.map((order) => (
+                {currentAuthors.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="text-center py-8 text-gray-500">Aucune donnée trouvée.</td>
+                  </tr>
+                ) : (
+                currentAuthors.map((order) => (
                   <tr key={order.id}>
                     <td>{order.sale_date}</td>
                     <td>{order.book.title}</td>
@@ -259,7 +264,8 @@ const OrderAndSellSwitcher: React.FC = () => {
 
                     </td>
                   </tr>
-                ))}
+                ))
+                )}
               </tbody>
             )}
           </table>

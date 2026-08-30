@@ -1,15 +1,32 @@
 .navbar-container {
+    position: fixed;
     top: 0;
     z-index: 100;
-    background-color: white;
-    position: fixed;
-    height: 80px;
-    box-shadow: rgba(99, 99, 99, 0.2) 0px 2px 8px 0px;
-    width: calc(100vw - 290px);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
+    width: calc(100vw - 290px);
+    height: 88px;
+    padding: 0 28px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px rgba(20, 55, 68, 0.08);
+    border-bottom: 1px solid rgba(53, 126, 150, 0.08);
+}
+
+.welcome-user {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1d2a33;
+}
+
+.welcome-user p {
+    margin-top: 4px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #5b6972;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
 }
 
 .navbar-right-side {
